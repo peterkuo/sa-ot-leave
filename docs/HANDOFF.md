@@ -37,3 +37,11 @@
 - **id**: Hitung lembur (100% upah penuh + 50% pokok) dan kompensasi cuti tahunan 21/30 hari sesuai hukum ketenagakerjaan Saudi dalam SAR.
 - **vi**: Tính lương làm thêm giờ (100% lương thực nhận + 50% cơ bản) và tiền phép năm 21/30 ngày theo Luật Lao động Ả Rập Xê Út bằng SAR.
 - **th**: คำนวณค่าล่วงเวลา (ค่าจ้างเต็ม 100% + พื้นฐาน 50%) และค่าชดเชยวันลาพักร้อน 21/30 วันตามกฎหมายแรงงานซาอุดีอาระเบียแบบออฟไลน์
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-28T03:01:58.375Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/sa-ot-leave（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/sa-ot-leave/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs sa-ot-leave --sync --queue` 投遞至 `webApps` 待合批收錄。
