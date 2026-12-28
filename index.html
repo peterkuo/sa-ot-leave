@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="SA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="sa-ot-leave — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Saudi Labor Law Article 107 overtime (100% full hourly wage + 50% basic hourly wage) and Articles 109–111 annual leave (21/30 days) encashment calculator. 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="sa-ot-leave">
-  <meta property="og:description" content="sa-ot-leave — a simple offline counter for phones, tablets and desktops.">
-  <title>sa-ot-leave</title>
+  <meta property="og:title" content="Saudi OT 150% &amp; Leave Pay">
+  <meta property="og:description" content="Calculate Saudi Labor Law Art. 107 overtime and Art. 109–111 annual leave encashment locally in SAR.">
+  <title>Saudi OT 150% &amp; Leave Pay</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,304 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">sa-ot-leave</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="brand">
+        <div class="title-line">
+          <strong id="appTitle" data-text="appTitle">Saudi OT &amp; Leave</strong>
+          <span class="region-pill" data-text="regionPill">SA Only</span>
+        </div>
+        <span class="meta-line" dir="ltr">
+          <span id="version"></span>
+          <span class="beta-tag">· Beta</span>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="reviewWarningBanner" class="review-warning" role="status" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3L2 20h20L12 3zm0 6v5m0 3.5v.5"/>
+      </svg>
+      <span id="reviewWarningText"></span>
+    </div>
+
+    <div id="mobileLiveBar" class="mobile-live-bar">
+      <div class="mobile-live-copy">
+        <span class="mobile-live-label" data-text="mobileTotalLabel">Total Entitlement</span>
+        <strong id="mobileHeroTotal" class="num" dir="ltr">SAR 4,916.67</strong>
+      </div>
+      <button id="viewStatementBtn" type="button" class="btn-secondary" data-text="viewStatementBtn">View Statement</button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculator</button>
+      <button id="tabStatement" type="button" role="tab" aria-selected="false" aria-controls="panelStatement" data-text="tabStatement">Statement</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel left-col is-active" aria-labelledby="tabCalc">
+        <div class="card">
+          <div class="card-head">
+            <h1 class="card-title" data-text="wageSectionTitle">1. Monthly Wage Base</h1>
+            <span class="card-sub" data-text="wageSectionHint">Saudi Labor Law Art. 2 &amp; Art. 107</span>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span data-text="basicSalaryLabel">Basic Salary (SAR / month)</span>
+              <input id="basicSalary" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="6000">
+            </label>
+            <label class="field">
+              <span data-text="allowancesLabel">Fixed Allowances (SAR / month)</span>
+              <input id="allowances" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="2000">
+            </label>
+          </div>
+
+          <div class="preset-row preset-row-4" role="group" aria-label="Basic salary presets">
+            <button type="button" class="chip-btn num" data-basic="4000" dir="ltr">4,000</button>
+            <button type="button" class="chip-btn num" data-basic="6000" dir="ltr">6,000</button>
+            <button type="button" class="chip-btn num" data-basic="8000" dir="ltr">8,000</button>
+            <button type="button" class="chip-btn num" data-basic="12000" dir="ltr">12,000</button>
+          </div>
+
+          <p class="hint-text" data-text="allowancesHint"></p>
+
+          <div class="derived-strip">
+            <div class="derived-cell">
+              <span data-text="derivedFull">Full Wage</span>
+              <strong id="derivedFullVal" class="num" dir="ltr">SAR 8,000.00</strong>
+            </div>
+            <div class="derived-cell">
+              <span data-text="derivedDaily">Daily (÷30)</span>
+              <strong id="derivedDailyVal" class="num" dir="ltr">SAR 266.67</strong>
+            </div>
+            <div class="derived-cell">
+              <span data-text="derivedOtRate">OT / Hour</span>
+              <strong id="derivedOtRateVal" class="num accent-text" dir="ltr">SAR 45.83</strong>
+            </div>
+          </div>
+
+          <details id="scheduleDetails" class="sub-details">
+            <summary data-text="scheduleSummary">Working Hours &amp; Ramadan Rule (Art. 98)</summary>
+            <div class="details-body">
+              <span class="field-label" data-text="dailyHoursLabel">Standard Daily Hours</span>
+              <div class="seg-group" role="group">
+                <button id="hours8Btn" type="button" class="seg-btn" aria-pressed="true" data-text="hours8Btn">8 hrs / day (Standard · 240h/mo)</button>
+                <button id="hours6Btn" type="button" class="seg-btn" aria-pressed="false" data-text="hours6Btn">6 hrs / day (Ramadan · 180h/mo)</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" data-text="otSectionTitle">2. Overtime (Art. 107)</h2>
+            <span class="formula-pill" data-text="otFormulaBadge">100% Full + 50% Basic</span>
+          </div>
+
+          <div class="input-inline-row">
+            <label class="field">
+              <span data-text="otHoursLabel">Overtime Hours</span>
+              <input id="otHours" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="20">
+            </label>
+            <div class="inline-result">
+              <span data-text="otInlinePay">Overtime Pay</span>
+              <strong id="otInlineVal" class="num accent-text" dir="ltr">SAR 916.67</strong>
+            </div>
+          </div>
+
+          <div class="preset-row preset-row-4" role="group" aria-label="Overtime hours presets">
+            <button type="button" class="chip-btn num" data-ot="0" dir="ltr">0h</button>
+            <button type="button" class="chip-btn num" data-ot="10" dir="ltr">10h</button>
+            <button type="button" class="chip-btn num" data-ot="20" dir="ltr">20h</button>
+            <button type="button" class="chip-btn num" data-ot="40" dir="ltr">40h</button>
+          </div>
+          <p class="hint-text" data-text="otQuickNote"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" data-text="leaveSectionTitle">3. Annual Leave Encashment (Art. 109–111)</h2>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-text="tenureLabel">Service Tenure Tier</span>
+            <div class="seg-group" role="group">
+              <button id="tenureUnder5" type="button" class="seg-btn" aria-pressed="true" data-text="tenureUnder5">&lt; 5 Years (21 days/yr)</button>
+              <button id="tenureOver5" type="button" class="seg-btn" aria-pressed="false" data-text="tenureOver5">≥ 5 Years (30 days/yr)</button>
+            </div>
+          </div>
+
+          <div class="input-inline-row">
+            <label class="field">
+              <span data-text="leaveDaysLabel">Unused Leave Days</span>
+              <input id="leaveDays" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="15">
+            </label>
+            <div class="inline-result">
+              <span data-text="leaveInlinePay">Leave Encashment</span>
+              <strong id="leaveInlineVal" class="num accent-text" dir="ltr">SAR 4,000.00</strong>
+            </div>
+          </div>
+
+          <div class="preset-row preset-row-4" role="group" aria-label="Leave days presets">
+            <button type="button" class="chip-btn num" data-leave="0" dir="ltr">0d</button>
+            <button type="button" class="chip-btn num" data-leave="10" dir="ltr">10d</button>
+            <button type="button" class="chip-btn num" data-leave="21" dir="ltr">21d</button>
+            <button type="button" class="chip-btn num" data-leave="30" dir="ltr">30d</button>
+          </div>
+
+          <details id="accrualDetails" class="sub-details">
+            <summary data-text="accrualSummary">Calculate Accrued Days from Dates</summary>
+            <div class="details-body">
+              <div class="field-grid-3">
+                <label class="field">
+                  <span data-text="startDateLabel">Start Date</span>
+                  <input id="leaveStartDate" type="date" size="1" dir="ltr" value="2026-01-01">
+                </label>
+                <label class="field">
+                  <span data-text="endDateLabel">End Date</span>
+                  <input id="leaveEndDate" type="date" size="1" dir="ltr" value="2026-09-18">
+                </label>
+                <label class="field">
+                  <span data-text="takenDaysLabel">Leave Taken (days)</span>
+                  <input id="leaveTakenDays" type="text" inputmode="decimal" size="1" autocomplete="off" dir="ltr" value="0">
+                </label>
+              </div>
+              <button id="applyAccrualBtn" type="button" class="btn-secondary" data-text="applyAccrualBtn">Apply Accrued Days</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="action-row">
+          <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="loadSampleBtn">Load Sample</button>
+          <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+        </div>
+      </section>
+
+      <section id="panelStatement" class="panel right-col" aria-labelledby="tabStatement">
+        <div class="preview-actions">
+          <button id="printBtn" type="button" class="btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+            <span data-text="printBtn">Print / PDF (A4)</span>
+          </button>
+          <button id="copySummaryBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span data-text="copySummaryBtn">Copy Summary</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="btn-secondary">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>
+            <span data-text="exportCsvBtn">Export CSV</span>
+          </button>
+        </div>
+
+        <article id="settlementSheet" class="settlement-sheet" aria-live="polite">
+          <div class="stmt-top">
+            <div>
+              <h2 class="stmt-title" data-text="stmtHeaderTitle">Saudi Labor Law Entitlement Estimate</h2>
+              <p class="stmt-sub" data-text="stmtHeaderSub">Art. 107 Overtime &amp; Art. 109–111 Annual Leave Encashment · Kingdom of Saudi Arabia</p>
+            </div>
+            <div class="stmt-meta">
+              <span class="stmt-badge" dir="ltr">SA · SAR</span>
+              <small><span data-text="stmtYearLabel">Law Cycle</span>: <bdi id="stmtLawYear" dir="ltr">2025-2026</bdi></small>
+            </div>
+          </div>
+
+          <div class="hero-box">
+            <span class="hero-label" data-text="stmtTotalLabel">Total Estimated Entitlement</span>
+            <output id="heroTotal" class="hero-num num" dir="ltr">SAR 4,916.67</output>
+            <div class="hero-sub-row">
+              <span><span data-text="stmtOtSub">Overtime Pay</span>: <strong id="heroOtSub" class="num" dir="ltr">SAR 916.67</strong></span>
+              <span><span data-text="stmtLeaveSub">Leave Encashment</span>: <strong id="heroLeaveSub" class="num" dir="ltr">SAR 4,000.00</strong></span>
+            </div>
+          </div>
+
+          <table class="stmt-table">
+            <thead>
+              <tr>
+                <th data-text="colItem">Component</th>
+                <th data-text="colBasis">Statutory Formula / Basis</th>
+                <th class="num-col" data-text="colAmount">Amount (SAR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-text="rowBasicWage">Monthly Basic Wage</td>
+                <td id="stmtBasicBasis" class="basis-col">8h / day · 240h / mo</td>
+                <td id="stmtBasicVal" class="num-col num" dir="ltr">6,000.00</td>
+              </tr>
+              <tr>
+                <td data-text="rowAllowances">Monthly Fixed Allowances</td>
+                <td class="basis-col" data-text="basisFixedAllow">Housing, transport &amp; fixed cash</td>
+                <td id="stmtAllowVal" class="num-col num" dir="ltr">2,000.00</td>
+              </tr>
+              <tr class="subtotal-row">
+                <td data-text="rowFullWage">Monthly Full Wage (Basic + Allowances)</td>
+                <td id="stmtFullBasis" class="basis-col">Daily full wage: 266.67 SAR (÷30)</td>
+                <td id="stmtFullVal" class="num-col num" dir="ltr">8,000.00</td>
+              </tr>
+              <tr>
+                <td data-text="rowOtBase">Overtime Base (100% Full Hourly Wage)</td>
+                <td id="stmtOtBaseBasis" class="basis-col">20 hrs × 33.33 SAR/hr</td>
+                <td id="stmtOtBaseVal" class="num-col num" dir="ltr">666.67</td>
+              </tr>
+              <tr>
+                <td data-text="rowOtPremium">Overtime Premium (50% Basic Hourly Wage)</td>
+                <td id="stmtOtPremBasis" class="basis-col">20 hrs × 12.50 SAR/hr (50% basic)</td>
+                <td id="stmtOtPremVal" class="num-col num" dir="ltr">250.00</td>
+              </tr>
+              <tr class="subtotal-row">
+                <td data-text="rowOtTotal">Total Overtime Pay (Art. 107)</td>
+                <td id="stmtOtTotalBasis" class="basis-col">20 hrs × 45.83 SAR/hr combined</td>
+                <td id="stmtOtTotalVal" class="num-col num" dir="ltr">916.67</td>
+              </tr>
+              <tr class="subtotal-row">
+                <td data-text="rowLeavePay">Unused Annual Leave Encashment (Art. 111)</td>
+                <td id="stmtLeaveBasis" class="basis-col">15 days × 266.67 SAR/day (21 d/yr tier)</td>
+                <td id="stmtLeaveVal" class="num-col num" dir="ltr">4,000.00</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="grand-row">
+                <th colspan="2" data-text="rowGrandTotal">Total Entitlement</th>
+                <th id="stmtGrandTotalVal" class="num-col num" dir="ltr">4,916.67</th>
+              </tr>
+            </tfoot>
+          </table>
+
+          <p id="allowanceCompareNote" class="compare-note"></p>
+        </article>
+
+        <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Law Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
-    <div class="lang-row">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+
+    <div class="dialog-controls">
+      <label class="lang-wrap">
+        <span class="sr-only" data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="share" type="button" class="btn-secondary" data-text="share">Share</button>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Saudi Labor Law Rules (Art. 107, 109–111)</h3>
+      <p data-text="rulesOtNote"></p>
+      <p data-text="rulesLeaveNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p class="disclaimer" data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +345,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +355,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

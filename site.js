@@ -1,8 +1,9 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Allow update reloads unless the user currently has unsaved/active non-zero calculation or open modal work.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof count === 'number') return count === 0;
+  return typeof isWorkInProgress === 'function' ? !isWorkInProgress() : true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||
