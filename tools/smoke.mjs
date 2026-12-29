@@ -183,6 +183,8 @@ async function checkVisibleButtonsLiveness(page, failures, label = 'liveness') {
       storage: (() => { try { return JSON.stringify(localStorage); } catch { return ''; } })()
     }));
     try {
+      // Load Sample displays an undo toast for 4.2 seconds. Wait for the real overlay to clear.
+      if (info.id === 'resetBtn') await page.locator('#toast.show').waitFor({ state: 'hidden', timeout: 6000 });
       await btn.click({ timeout: 2000 });
     } catch (err) {
       failures.push(`[${label}] UNCLICKABLE button #${info.id} ("${info.text}"): ${err.message.split('\n')[0]}`);
