@@ -117,7 +117,15 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "errRequired": "Required: enter a valid number.",
+    "errNegative": "Negative values are not allowed.",
+    "errDecimals": "Up to 2 decimal places allowed.",
+    "errFormat": "Enter a valid number (e.g. 6000 or 6,000.50).",
+    "errRangeMoney": "Enter 0 to 1,000,000 SAR.",
+    "errRangeOt": "Enter 0 to 1,000 hours.",
+    "errRangeLeave": "Enter 0 to 365 days.",
+    "retractedNote": "Fix the highlighted input(s) to restore calculations and enable Print / Copy / CSV."
   },
   "ar": {
     "name": "العربية",
@@ -233,7 +241,15 @@ const messages = {
     "checking": "جاري التحقق…",
     "latest": "أنت تستخدم أحدث إصدار بالفعل.",
     "updated": "تم حفظ التحديث. سيُطبّق عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذر التحديث. حاول مجدداً عند الاتصال بالإنترنت."
+    "updateFailed": "تعذر التحديث. حاول مجدداً عند الاتصال بالإنترنت.",
+    "errRequired": "حقل مطلوب: أدخل رقماً صحيحاً.",
+    "errNegative": "لا يُسمح بالقيم السالبة.",
+    "errDecimals": "يُسمح بحد أقصى منزلتين عشريتين.",
+    "errFormat": "أدخل رقماً صحيحاً (مثل 6000 أو 6,000.50).",
+    "errRangeMoney": "أدخل مبلغاً من 0 إلى 1,000,000 ر.س.",
+    "errRangeOt": "أدخل ساعات من 0 إلى 1,000 ساعة.",
+    "errRangeLeave": "أدخل أياماً من 0 إلى 365 يوماً.",
+    "retractedNote": "صحّح الحقول المحددة لاستعادة النتائج وتفعيل الطباعة والنسخ والتصدير."
   }
 };
 

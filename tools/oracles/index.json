@@ -1,0 +1,631 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "sa-ot-leave",
+  "cases": [
+    {
+      "id": "SA-SPEC-1-BASIC-EQ-ACTUAL-10H",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "Saudi-Labor-Law-Art-107"
+      ],
+      "input": {
+        "basicSar": "9600",
+        "allowancesSar": "0",
+        "dailyHours": "8",
+        "otHours": "10",
+        "tenureTier": "under5",
+        "leaveDays": "0"
+      },
+      "expected": {
+        "fullHalalas": "960000",
+        "monthlyHours": "240",
+        "hourlyFullHalalas": "4000",
+        "hourlyBasicHalfHalalas": "2000",
+        "hourlyOtRateHalalas": "6000",
+        "otBasePartHalalas": "40000",
+        "otPremiumPartHalalas": "20000",
+        "otTotalHalalas": "60000",
+        "allowanceLiftHalalas": "0",
+        "totalSettlementHalalas": "60000"
+      },
+      "derivation": [
+        "Actual = Basic = SAR 9,600/mo -> hourly wage = 9,600 / 240 = SAR 40.00/hr.",
+        "Art. 107 OT hourly = 40.00 + 0.5 * 40.00 = SAR 60.00/hr (1.5x).",
+        "10 OT hrs = 400.00 base + 200.00 premium = SAR 600.00 (60,000 halalas)."
+      ]
+    },
+    {
+      "id": "SA-SPEC-2-ALLOWANCE-SPLIT-10H",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "Saudi-Labor-Law-Art-107"
+      ],
+      "input": {
+        "basicSar": "7200",
+        "allowancesSar": "2400",
+        "dailyHours": "8",
+        "otHours": "10",
+        "tenureTier": "under5",
+        "leaveDays": "0"
+      },
+      "expected": {
+        "fullHalalas": "960000",
+        "hourlyFullHalalas": "4000",
+        "hourlyBasicHalfHalalas": "1500",
+        "hourlyOtRateHalalas": "5500",
+        "otBasePartHalalas": "40000",
+        "otPremiumPartHalalas": "15000",
+        "otTotalHalalas": "55000",
+        "otBasic150Halalas": "45000",
+        "allowanceLiftHalalas": "10000",
+        "totalSettlementHalalas": "55000"
+      },
+      "derivation": [
+        "Basic SAR 7,200 + Fixed Allowances SAR 2,400 = Actual SAR 9,600/mo.",
+        "Actual hourly = 9,600 / 240 = SAR 40.00/hr; 50% basic hourly = 3,600 / 240 = SAR 15.00/hr.",
+        "10 OT hrs = (40.00 + 15.00) * 10 = SAR 550.00 (55,000 halalas); naive 150% basic = SAR 450.00 -> lift = SAR 100.00."
+      ]
+    },
+    {
+      "id": "SA-SPEC-3-TENURE-UNDER5-21D",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "LAW-SPEC:S2",
+        "Saudi-Labor-Law-Art-109"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "2000",
+        "dailyHours": "8",
+        "otHours": "0",
+        "tenureTier": "under5",
+        "leaveDays": "21",
+        "leaveStartDate": "2023-01-01",
+        "leaveEndDate": "2025-12-31",
+        "leaveTakenDays": "0"
+      },
+      "expected": {
+        "annualEntitlement": "21",
+        "accrualTenureTier": "under5",
+        "leavePayHalalas": "560000",
+        "totalSettlementHalalas": "560000"
+      },
+      "derivation": [
+        "3 continuous years (2023-01-01 to 2025-12-31 = 1,096 days <= 1,825 days) -> < 5 yrs tier = 21 days/yr.",
+        "21 days encashment at SAR 8,000 / 30 = 8,000 * 21 / 30 = SAR 5,600.00 (560,000 halalas)."
+      ]
+    },
+    {
+      "id": "SA-SPEC-4-TENURE-OVER5-30D",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "LAW-SPEC:S2",
+        "Saudi-Labor-Law-Art-109"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "2000",
+        "dailyHours": "8",
+        "otHours": "0",
+        "tenureTier": "over5",
+        "leaveDays": "30",
+        "leaveStartDate": "2021-01-01",
+        "leaveEndDate": "2025-12-31",
+        "leaveTakenDays": "0"
+      },
+      "expected": {
+        "annualEntitlement": "30",
+        "accrualTenureTier": "over5",
+        "leavePayHalalas": "800000",
+        "totalSettlementHalalas": "800000"
+      },
+      "derivation": [
+        "5 full calendar years (2021-01-01 to 2025-12-31 = 1,826 days > 1,825 days) -> >= 5 yrs tier = 30 days/yr.",
+        "30 days encashment at SAR 8,000 / 30 = SAR 8,000.00 (800,000 halalas)."
+      ]
+    },
+    {
+      "id": "SA-SPEC-5-LEAVE-ENCASHMENT-15D",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "Saudi-Labor-Law-Art-111"
+      ],
+      "input": {
+        "basicSar": "12000",
+        "allowancesSar": "0",
+        "dailyHours": "8",
+        "otHours": "0",
+        "tenureTier": "under5",
+        "leaveDays": "15"
+      },
+      "expected": {
+        "fullHalalas": "1200000",
+        "dailyFullHalalas": "40000",
+        "leavePayHalalas": "600000",
+        "totalSettlementHalalas": "600000"
+      },
+      "derivation": [
+        "Daily actual wage = SAR 12,000 / 30 = SAR 400.00/day.",
+        "15 unused leave days * SAR 400.00 = SAR 6,000.00 (600,000 halalas)."
+      ]
+    },
+    {
+      "id": "SA-SAMPLE-6K-2K-20H-15D",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:S1",
+        "sa-ot-leave/tools/verify.mjs"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "2000",
+        "dailyHours": "8",
+        "otHours": "20",
+        "tenureTier": "under5",
+        "leaveDays": "15"
+      },
+      "expected": {
+        "basicHalalas": "600000",
+        "allowancesHalalas": "200000",
+        "fullHalalas": "800000",
+        "otBasePartHalalas": "66667",
+        "otPremiumPartHalalas": "25000",
+        "otTotalHalalas": "91667",
+        "allowanceLiftHalalas": "16667",
+        "leavePayHalalas": "400000",
+        "totalSettlementHalalas": "491667"
+      },
+      "derivation": [
+        "OT = (2 * 8,000 + 6,000) * 20 / 480 = 440,000 / 480 = 916.6667 -> SAR 916.67 (91,667 halalas).",
+        "OT base = 8,000 * 20 / 240 = SAR 666.67 (66,667 halalas); premium = 91,667 - 66,667 = 25,000 halalas.",
+        "Naive 150% basic = 3 * 6,000 * 20 / 480 = SAR 750.00 -> allowance lift = SAR 166.67 (16,667 halalas).",
+        "Leave = 8,000 * 15 / 30 = SAR 4,000.00 (400,000 halalas); Grand Total = SAR 4,916.67 (491,667 halalas)."
+      ]
+    },
+    {
+      "id": "SA-RAMADAN-6H-180H-12H-30D",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "Saudi-Labor-Law-Art-98",
+        "Saudi-Labor-Law-Art-107"
+      ],
+      "input": {
+        "basicSar": "9000",
+        "allowancesSar": "0",
+        "dailyHours": "6",
+        "otHours": "12",
+        "tenureTier": "over5",
+        "leaveDays": "30"
+      },
+      "expected": {
+        "dailyHours": "6",
+        "monthlyHours": "180",
+        "otTotalHalalas": "90000",
+        "allowanceLiftHalalas": "0",
+        "leavePayHalalas": "900000",
+        "totalSettlementHalalas": "990000"
+      },
+      "derivation": [
+        "Ramadan schedule: 30 * 6 = 180 hrs/mo; hourly = 9,000 / 180 = SAR 50.00/hr.",
+        "12 OT hrs @ 1.5x = 12 * 75.00 = SAR 900.00 (90,000 halalas).",
+        "30 leave days * 9,000 / 30 = SAR 9,000.00; total = SAR 9,900.00 (990,000 halalas)."
+      ]
+    },
+    {
+      "id": "SA-RAMADAN-ALLOWANCE-MIX",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "Saudi-Labor-Law-Art-98",
+        "Saudi-Labor-Law-Art-107"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "3000",
+        "dailyHours": "6",
+        "otHours": "8",
+        "tenureTier": "under5",
+        "leaveDays": "10"
+      },
+      "expected": {
+        "monthlyHours": "180",
+        "otBasePartHalalas": "40000",
+        "otPremiumPartHalalas": "13333",
+        "otTotalHalalas": "53333",
+        "leavePayHalalas": "300000",
+        "totalSettlementHalalas": "353333"
+      },
+      "derivation": [
+        "Full = 9,000; OT = (18,000 + 6,000) * 8 / 360 = 192,000 / 360 = 533.3333 -> SAR 533.33 (53,333 halalas).",
+        "OT base = 9,000 * 8 / 180 = SAR 400.00 (40,000 halalas); premium = 13,333 halalas.",
+        "Leave = 9,000 * 10 / 30 = SAR 3,000.00 -> total = SAR 3,533.33 (353,333 halalas)."
+      ]
+    },
+    {
+      "id": "SA-ACCRUAL-EXACT-1Y-DST",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "Saudi-Labor-Law-Art-109",
+        "sa-ot-leave/tools/verify.mjs"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "2000",
+        "dailyHours": "8",
+        "otHours": "0",
+        "tenureTier": "under5",
+        "leaveDays": "0",
+        "leaveStartDate": "2025-01-01",
+        "leaveEndDate": "2025-12-31",
+        "leaveTakenDays": "5"
+      },
+      "expected": {
+        "accrualServiceDays": "365",
+        "accrualYearsHundredths": "100",
+        "accrualTenureTier": "under5",
+        "accruedDaysHundredths": "2100",
+        "accrualNetLeaveDaysHundredths": "1600"
+      },
+      "derivation": [
+        "2025-01-01 to 2025-12-31 inclusive in UTC = 365 days = 1.00 yr (< 5 yrs).",
+        "Accrued = (365 / 365) * 21 = 21.00 days; minus 5 taken = 16.00 net days."
+      ]
+    },
+    {
+      "id": "SA-ACCRUAL-6Y-LEAP-SPLIT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "Saudi-Labor-Law-Art-109",
+        "sa-ot-leave/tools/verify.mjs"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "2000",
+        "dailyHours": "8",
+        "otHours": "0",
+        "tenureTier": "over5",
+        "leaveDays": "0",
+        "leaveStartDate": "2020-01-01",
+        "leaveEndDate": "2025-12-29",
+        "leaveTakenDays": "100"
+      },
+      "expected": {
+        "accrualServiceDays": "2190",
+        "accrualYearsHundredths": "600",
+        "accrualTenureTier": "over5",
+        "accruedDaysHundredths": "13500",
+        "accrualNetLeaveDaysHundredths": "3500"
+      },
+      "derivation": [
+        "2020-01-01 to 2025-12-29 inclusive = 366 + 365 + 365 + 365 + 366 + 363 = 2,190 days = 6 * 365.",
+        "First 1,825 days at 21/365 = 105.00 days; next 365 days at 30/365 = 30.00 days -> total 135.00 days.",
+        "Minus 100 taken days = 35.00 net accrued days."
+      ]
+    },
+    {
+      "id": "SA-HALF-UP-EXACT-TIE",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC:Rounding-HALF_UP",
+        "Saudi-Labor-Law-Art-107"
+      ],
+      "input": {
+        "basicSar": "120",
+        "allowancesSar": "0",
+        "dailyHours": "8",
+        "otHours": "0.02",
+        "tenureTier": "under5",
+        "leaveDays": "0"
+      },
+      "expected": {
+        "otBasePartHalalas": "1",
+        "otPremiumPartHalalas": "1",
+        "otTotalHalalas": "2",
+        "totalSettlementHalalas": "2"
+      },
+      "derivation": [
+        "3 * 12,000 halalas * 2 hundredths / 48,000 = 72,000 / 48,000 = 1.5 halalas exactly.",
+        "HALF_UP rounds 1.5 -> 2 halalas; base = 24,000 / 24,000 = 1; premium = 2 - 1 = 1."
+      ]
+    },
+    {
+      "id": "SA-ZERO-ALL",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "sourceRefs": [
+        "sa-ot-leave/app.js:resetBtn"
+      ],
+      "input": {
+        "basicSar": "0",
+        "allowancesSar": "0",
+        "dailyHours": "8",
+        "otHours": "0",
+        "tenureTier": "under5",
+        "leaveDays": "0"
+      },
+      "expected": {
+        "fullHalalas": "0",
+        "otTotalHalalas": "0",
+        "leavePayHalalas": "0",
+        "totalSettlementHalalas": "0"
+      },
+      "derivation": [
+        "All numeric inputs zeroed after Reset -> all payouts exactly 0 halalas."
+      ]
+    },
+    {
+      "id": "SA-EVAL-DATE-WINDOW-END",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-labor-2025-2026",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "LAW-SPEC:Active-Window"
+      ],
+      "input": {
+        "basicSar": "6000",
+        "allowancesSar": "2000",
+        "dailyHours": "8",
+        "otHours": "20",
+        "tenureTier": "under5",
+        "leaveDays": "15"
+      },
+      "expected": {
+        "totalSettlementHalalas": "491667"
+      },
+      "derivation": [
+        "2026-12-31 is the final inclusive day inside ruleSet [2025-02-19, 2027-01-01).",
+        "Matches sample settlement SAR 4,916.67 (491,667 halalas)."
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "SA-OT-LEAVE-AMOUNT-001: Non-negative SAR up to 1,000,000.00 (100,000,000 halalas) with max 2 decimals",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "100000000",
+      "grouped": [
+        "6,000.50",
+        600050
+      ],
+      "extra": [
+        [
+          "6000",
+          600000
+        ],
+        [
+          "1000000",
+          100000000
+        ],
+        [
+          "1000000.01",
+          null
+        ],
+        [
+          "1,5",
+          null
+        ],
+        [
+          "-0.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "basicSarField": {
+        "basis": "SA-OT-LEAVE-FIELD-BASIC-001: Invalid basicSar retracts totalSettlementHalalas and recovers cleanly",
+        "field": "basicSar",
+        "outputId": "totalSettlementHalalas",
+        "valid": [
+          "6000",
+          491667
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.234",
+            null
+          ],
+          [
+            "1,5",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "0",
+            116667
+          ],
+          [
+            "6000",
+            491667
+          ]
+        ]
+      },
+      "otHoursField": {
+        "basis": "SA-OT-LEAVE-P2-001: Negative, empty, excess-precision, or >1000 OT hours retract otTotalHalalas instead of silently clamping to zero",
+        "field": "otHours",
+        "outputId": "otTotalHalalas",
+        "valid": [
+          "20",
+          91667
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.234",
+            null
+          ],
+          [
+            "1000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "10",
+            45833
+          ]
+        ]
+      },
+      "leaveDaysField": {
+        "basis": "SA-OT-LEAVE-FIELD-LEAVE-001: Unused leaveDays accepts 0..365.00 and retracts invalid inputs",
+        "field": "leaveDays",
+        "outputId": "leavePayHalalas",
+        "valid": [
+          "15",
+          400000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.5",
+            null
+          ],
+          [
+            "10.123",
+            null
+          ],
+          [
+            "365.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "30",
+            800000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "accrualFiveYearTierBoundary": {
+        "basis": "SA-ART109-5YR-THRESHOLD: Tenure <= 1825 days accrues at 21 d/yr (under5); > 1825 days switches to 30 d/yr (over5)",
+        "field": "leaveEndDate",
+        "outputId": "accrualTenureTier",
+        "before": [
+          {
+            "leaveStartDate": "2020-01-01",
+            "leaveEndDate": "2024-12-29"
+          },
+          "under5"
+        ],
+        "at": [
+          {
+            "leaveStartDate": "2020-01-01",
+            "leaveEndDate": "2024-12-30"
+          },
+          "over5"
+        ],
+        "after": [
+          {
+            "leaveStartDate": "2020-01-01",
+            "leaveEndDate": "2024-12-31"
+          },
+          "over5"
+        ]
+      },
+      "accrualFiveYearDaysBoundary": {
+        "basis": "SA-ART109-5YR-DAYS: Exact accrued days transition across 1825/1826/1827 inclusive UTC service days",
+        "field": "leaveEndDate",
+        "outputId": "accruedDaysHundredths",
+        "before": [
+          {
+            "leaveStartDate": "2020-01-01",
+            "leaveEndDate": "2024-12-29"
+          },
+          10500
+        ],
+        "at": [
+          {
+            "leaveStartDate": "2020-01-01",
+            "leaveEndDate": "2024-12-30"
+          },
+          10508
+        ],
+        "after": [
+          {
+            "leaveStartDate": "2020-01-01",
+            "leaveEndDate": "2024-12-31"
+          },
+          10516
+        ]
+      },
+      "otHoursMaxBoundary": {
+        "basis": "SA-OT-MAX-1000H: 999.99h and 1000.00h compute exactly; 1000.01h retracts output",
+        "field": "otHours",
+        "outputId": "otTotalHalalas",
+        "before": [
+          "999.99",
+          4583288
+        ],
+        "at": [
+          "1000",
+          4583333
+        ],
+        "after": [
+          "1000.01",
+          null
+        ]
+      }
+    }
+  }
+}

@@ -45,3 +45,20 @@
 - **正式網址**：https://peterkuo.github.io/sa-ot-leave/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs sa-ot-leave --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 `calculator-kit` 同位取代與無損遷移（A 軌）
+
+- **版本**：`v002`（`version.js = 'v002'`，承接原 `origin/main` `v001` 進一版；`revision = '2.0.0'`）
+- **遷移範圍**：以 `calculator-kit` 單倉自洽核心（`calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/*`、`tools/oracles/index.json`、`tools/batch-profile.json`、`tools/batch-probes.mjs`）完全取代 `calc.js` 手寫計算引擎；`calc.js` 轉為薄轉接層並保留既有完整匯出介面。
+- **既有增量保留**：完整承接並昇華原未提交 `v002` 候選 `SA-OT-LEAVE-P2-001`（負加班時數撤回保護），推廣至全部 4 個主數值欄位（`basicSar`、`allowancesSar`、`otHours`、`leaveDays`）＋折疊區 `leaveTakenDays`；移除舊 IIFE `display:none` 補丁，改採原地 `—` 撤回＋雙語 `role="alert"`＋停用 Print/Copy/CSV＋不寫入髒值至 `localStorage`。
+- **法規對齊（R0 `LAW-SPEC.md`）**：`check-law-spec.mjs sa-ot-leave --require-r0-verified` 通過（`R0-VERIFIED`）。保守保留既有 `reviewDue: '2027-01-01'`（不因換代自動順延至 `LAW-SPEC.md` 的 `'2027-01-15'`）；`timeZone: 'Asia/Riyadh'`；`officialUrl` 指向 HRSD 勞工法規專頁；`sources` 標註 S1/S2。
+- **Parity Matrix**：
+  - `preserved`：月底薪／固定津貼／Art. 107（100% 全薪＋50% 底薪、零尾差拆項）／齋戒月 6 小時（Art. 98）／150% 底薪差額提示／Art. 109–111（21/30 天折現、`÷30`）／UTC 起迄日應休天數推算／預設範例與快選 Chips／`[ar, en]` 雙語 RTL 與阿拉伯數字 `٠-٩`・`٫` 輸入／A4 列印／複製摘要／UTF-8 BOM CSV 公式注入防護／`LAW_META` 黃色警示條／Help 彈窗與 `sw.js` 快取隔離／`sa-ot-leave.state.v1` 與 `sa-ot-leave.language` 儲存鍵。
+  - `improved`：全欄位嚴格撤回（`SA-OT-LEAVE-P2-001`）、R202 全域 `[hidden]` 列印防護（`stability-lint` 既有 1 WARN 歸零）、`sa-ot-leave.state.v1` 遇損毀或未來 `schemaVersion > 1` 拒絕覆寫。
+- **驗收結果（全綠）**：
+  - **三方對拍**（舊 `ef61178` × 新 `calculator-kit` × 獨立 Oracle）：**2,019 / 2,019 零差異**、**13 / 13 Oracle 驗證通過**、**6,057 / 6,057 守恆不變量通過**、0 regression / 0 unresolved。
+  - **突變測試與遷移回退演練**：8 / 8 適用突變全數攔截；雙向 `v1 → v2 → 編輯 → 回退 v1 → 編輯 → 再升 v2` 與損毀／未來版號保護全綠。
+  - **`node --test tools/verify.mjs`**：**23 / 23 通過**（原 20 項全保留＋新增 Oracle/lockfile、嚴格撤回、v1 相容與 CSV 防護 3 項）。
+  - **`verify-calc-app.mjs sa-ot-leave --require-law-spec --smoke`**：全綠（16 編譯產物 byte-for-byte 一致、13 Oracles、7 R230 probes、`stability-lint --strict` **0 error / 0 warn**、`stability-smoke` **8/8 關**）。
+  - **Chrome 雙端截圖自評（評審團 2.1）**：**95 / 100**（0 P0 / 0 P1）。桌機 `1280×800` EN/AR `shRatio = 1.24`、`headerH = 44px`、零溢位；手機 `390×844` EN/AR `shRatio = 1.40–1.41`、`headerH = 44px`、`tinyButtons = []`、Statement 隱藏 `#mobileLiveBar`；`-5` 撤回與按 `20h` 恢復、阿拉伯數字 `٦٬٠٠٠`、`@media print` 隱藏防護與 `file://offline.html` 實測全綠。
+- **發布紀錄**：待本回合提交推送與投遞 `directory-queue` 後補記。

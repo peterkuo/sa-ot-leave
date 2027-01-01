@@ -29,9 +29,12 @@
 
 ### 關鍵決策（為何這樣做）
 - `2026-12-28`｜桌機雙欄一屏＋手機 2 分頁｜預設載入真實沙烏地薪資範例（6,000 底薪 + 2,000 津貼 + 20h + 15d），並將齋戒月 6 小時（Art. 98）與起迄日應休餘額推算收進 `<details>`，將桌機 `shRatio` 壓至 `1.23`、手機壓至 `≤ 1.49`。
+- `2027-01-01`｜A 軌 `calculator-kit` 同位取代與儲存相容｜`calc.js` 改為薄轉接層委派 `calc-kit.js`＋`calc-descriptor.js`（單一權威 BigInt halalas DAG）；`reviewDue` 保守維持 `'2027-01-01'` 不因換代自動順延；沿用 `sa-ot-leave.state.v1` 確保向後相容 `v001` 回退且遇損毀／`schemaVersion > 1` 拒絕覆寫；4 個主欄位全採原地 `—` 撤回保護（承接並昇華 `SA-OT-LEAVE-P2-001`）。
 
 ### 踩坑與解法（防重踩）
 - `2026-12-28`｜Windows 上層 `webapp-kit/tools/new.mjs` 與鎖整合｜若外部對話已預先取得專案寫入鎖，呼叫 `new.mjs` 時須設定 `$env:WEBAPP_LOCK_TOKEN`，否則 `siblingWriter` 會誤等自身鎖 30 秒逾時。
+- `2027-01-01`｜`stability-lint` `law-meta-missing` 靜態掃描｜`stability-lint.mjs` 以 regex 掃描 `LAW_META` 字面屬性名（如 `region:`），若薄轉接層僅寫 `{ ..._descriptor.LAW_META }` 會誤報 WARN；顯式轉發 `region: _dm.region` 等 6 欄（不複製常數值）即可同時維持單一來源與 0 warn。
+- `2027-01-01`｜可選日期推算與主結算解耦｜`leaveStartDate`／`leaveEndDate`／`leaveTakenDays` 與其輸出在 `descriptor.json` 須標記 `"required": false`，才能讓折疊區內的日期草稿錯誤不致連帶撤回主加班費與年假折現計算。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-28`｜不做終止服務金（EOSB）大雜燴｜本工具專注高頻的 Art. 107 加班費與 Art. 109–111 年假折現，避免把離職原因矩陣塞入單頁破壞 80/20 焦點。

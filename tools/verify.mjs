@@ -421,3 +421,93 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit descriptor, lockfile and independent Oracles match 100%', async () => {
+  const { createCalculatorEngine } = await import('./calculator-kit/runtime/engine.mjs');
+  const descriptor = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const lock = JSON.parse(read('tools/calculator-kit/calculator-kit.lock.json'));
+  assert.equal(descriptor.id, 'sa-ot-leave');
+  assert.equal(lock.schemaVersion, '1.0.0');
+  assert.equal(calc.LAW_META.region, descriptor.LAW_META.region);
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-01');
+  const engine = createCalculatorEngine(descriptor);
+  for (const oc of oracleDoc.cases) {
+    const out = engine.evaluate(oc.input, oc.evaluationDate ? { evaluationDate: oc.evaluationDate } : {});
+    assert.equal(out.actionsAllowed, true, `Oracle ${oc.id} failed: ${out.reason}`);
+    for (const [k, exp] of Object.entries(oc.expected)) {
+      const raw = out.snapshot.outputs[k];
+      const got = typeof raw === 'bigint' ? raw.toString() : raw;
+      assert.equal(got, exp, `Oracle ${oc.id}.${k}: got ${got}, want ${exp}`);
+    }
+  }
+});
+
+test('strict retraction blocks negative, empty, excess-precision and over-limit drafts (SA-OT-LEAVE-P2-001)', () => {
+  const badCases = [
+    { ...calc.SAMPLE_INPUT, otHours: '-5' },
+    { ...calc.SAMPLE_INPUT, otHours: '' },
+    { ...calc.SAMPLE_INPUT, otHours: '1000.01' },
+    { ...calc.SAMPLE_INPUT, otHours: '1.234' },
+    { ...calc.SAMPLE_INPUT, basicSar: '-1' },
+    { ...calc.SAMPLE_INPUT, basicSar: '1,5' },
+    { ...calc.SAMPLE_INPUT, allowancesSar: '1000000.01' },
+    { ...calc.SAMPLE_INPUT, leaveDays: '365.01' }
+  ];
+  for (const bad of badCases) {
+    const res = calc.evaluateSettlementStrict(bad);
+    assert.equal(res.actionsAllowed, false, `Expected retraction for ${JSON.stringify(bad)}`);
+    assert.equal(res.result, null);
+    assert.equal(res.snapshot, null);
+  }
+  // Arabic-Indic digits and grouping normalize cleanly and recover
+  const arOk = calc.evaluateSettlementStrict({ ...calc.SAMPLE_INPUT, basicSar: '٦٬٠٠٠', allowancesSar: '٢٬٠٠٠', otHours: '٢٠', leaveDays: '١٥' });
+  assert.equal(arOk.actionsAllowed, true);
+  assert.equal(arOk.result.totalSettlementHalalas, 491_667);
+  // Exact conservation across edge cases
+  for (const otHours of ['0', '0.01', '0.02', '13.37', '999.99', '1000']) {
+    const ok = calc.evaluateSettlementStrict({ ...calc.SAMPLE_INPUT, basicSar: '7333.33', allowancesSar: '2111.11', otHours });
+    assert.equal(ok.actionsAllowed, true);
+    assert.equal(ok.result.ot.otBasePartHalalas + ok.result.ot.otPremiumPartHalalas, ok.result.ot.otTotalHalalas);
+    assert.equal(ok.result.ot.otTotalHalalas + ok.result.leave.leavePayHalalas, ok.result.totalSettlementHalalas);
+  }
+});
+
+test('non-destructive v1 state compatibility, corrupt-storage guard and rollback roundtrip', () => {
+  const v1State = {
+    schemaVersion: 1,
+    basicSar: 7200,
+    allowancesSar: 2400,
+    dailyHours: 6,
+    otHours: 12.5,
+    tenureTier: 'over5',
+    leaveDays: 22.5,
+    leaveStartDate: '2020-01-01',
+    leaveEndDate: '2026-06-30',
+    leaveTakenDays: 10
+  };
+  const norm = calc.normalizeState(v1State);
+  assert.deepEqual(norm, v1State);
+
+  // Verify app.js blocks overwriting corrupt or future schemaVersion storage
+  const appSrc = read('app.js');
+  assert.match(appSrc, /stateKey\s*=\s*'sa-ot-leave\.state\.v1'/);
+  assert.match(appSrc, /schemaVersion\s*>\s*1/);
+  assert.match(appSrc, /if\s*\(storageBlocked\)\s*return;/);
+  assert.match(read('index.html'), /src="\.\/calc-kit\.js"/);
+  assert.match(read('index.html'), /src="\.\/calc-descriptor\.js"/);
+  assert.match(read('sw.js'), /'\.\/calc-kit\.js'/);
+  assert.match(read('sw.js'), /'\.\/calc-descriptor\.js'/);
+  assert.match(read('calc.js'), /calc-kit\.js/);
+  assert.match(read('calc.js'), /calc-descriptor\.js/);
+
+  // Verify CSV formula injection escaping and BOM
+  const csv = calc.buildSettlementCsv(calc.evaluateSettlement(v1State), {
+    item: '=ITEM', basis: 'Basis', amountSar: 'SAR',
+    basicRow: 'Basic', allowancesRow: 'Allow', fullWageRow: 'Full',
+    daily: 'Daily', otBaseRow: 'OT Base', otPremiumRow: 'OT Prem',
+    otTotalRow: 'OT Total', art107: 'Art. 107', leaveRow: 'Leave', grandTotalRow: 'Total'
+  });
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes("'=ITEM"));
+});

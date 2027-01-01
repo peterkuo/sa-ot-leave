@@ -33,9 +33,7 @@
 * { box-sizing: border-box; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media screen {
-  [hidden] { display: none !important; }
-}
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -707,4 +705,33 @@ footer { border-top: 1px solid var(--line); margin-top: 1.2rem; padding-top: 1re
   .workspace { display: block; }
   .panel.right-col { display: block !important; position: static; max-height: none; overflow: visible; }
   .settlement-sheet { border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+}
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: #fdf3f3;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.is-retracted {
+  color: var(--ink-muted) !important;
+}
+.retracted-note {
+  margin: 0;
+  padding: 6px 9px;
+  border-inline-start: 3px solid var(--danger);
+  background: #fdf3f3;
+  color: var(--danger);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.38;
 }

@@ -9,10 +9,39 @@ const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
+const FIELD_SPECS = Object.freeze([
+  { id: 'basicSalary', key: 'basicSar', max: MAX_SAR, rangeKey: 'errRangeMoney' },
+  { id: 'allowances', key: 'allowancesSar', max: MAX_SAR, rangeKey: 'errRangeMoney' },
+  { id: 'otHours', key: 'otHours', max: MAX_HOURS, rangeKey: 'errRangeOt' },
+  { id: 'leaveDays', key: 'leaveDays', max: MAX_LEAVE_DAYS, rangeKey: 'errRangeLeave' }
+]);
+
+const ACTION_BTN_IDS = ['printBtn', 'copySummaryBtn', 'exportCsvBtn'];
+const VALUE_IDS = [
+  'derivedFullVal', 'derivedDailyVal', 'derivedOtRateVal',
+  'otInlineVal', 'leaveInlineVal', 'mobileHeroTotal',
+  'heroTotal', 'heroOtSub', 'heroLeaveSub',
+  'stmtBasicVal', 'stmtAllowVal', 'stmtFullVal',
+  'stmtOtBaseVal', 'stmtOtPremVal', 'stmtOtTotalVal',
+  'stmtLeaveVal', 'stmtGrandTotalVal'
+];
+
+let storageBlocked = false;
 let state = loadState();
+let drafts = createDraftsFromState(state);
 let activeTab = 'calc';
 let undoSnapshot = null;
 let toastTimer = 0;
+
+function createDraftsFromState(s) {
+  return {
+    basicSar: fmtDec(s.basicSar),
+    allowancesSar: fmtDec(s.allowancesSar),
+    otHours: fmtDec(s.otHours),
+    leaveDays: fmtDec(s.leaveDays),
+    leaveTakenDays: fmtDec(s.leaveTakenDays)
+  };
+}
 
 function isWorkInProgress() {
   return state.basicSar > 0 || state.allowancesSar > 0 || state.otHours > 0 || state.leaveDays > 0;
@@ -45,14 +74,23 @@ function loadState() {
     const raw = localStorage.getItem(stateKey);
     if (!raw) return normalizeState(SAMPLE_INPUT);
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeState(SAMPLE_INPUT);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      storageBlocked = true;
+      return normalizeState(SAMPLE_INPUT);
+    }
+    if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > 1) {
+      storageBlocked = true;
+      return normalizeState(SAMPLE_INPUT);
+    }
     return normalizeState(parsed);
   } catch {
+    storageBlocked = true;
     return normalizeState(SAMPLE_INPUT);
   }
 }
 
 function saveState() {
+  if (storageBlocked) return;
   try {
     localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
   } catch {
@@ -95,6 +133,87 @@ function fillTemplate(str, vars) {
   return out;
 }
 
+function resolveFieldErrorMessage(parsed, rangeKey, t) {
+  if (parsed.status === 'missing') return t.errRequired;
+  if (parsed.status === 'outOfRange') return t[rangeKey];
+  if (parsed.reason === 'negative-not-allowed') return t.errNegative;
+  if (parsed.reason === 'excess-precision') return t.errDecimals;
+  return t.errFormat;
+}
+
+function validateMainDrafts(t) {
+  const errors = new Map();
+  for (const spec of FIELD_SPECS) {
+    const parsed = parseStrictDecimalInput(drafts[spec.key], { max: spec.max, allowEmpty: false });
+    if (parsed.status !== 'ok') {
+      errors.set(spec.id, resolveFieldErrorMessage(parsed, spec.rangeKey, t));
+    }
+  }
+  return errors;
+}
+
+function syncFieldErrors(errors) {
+  for (const spec of FIELD_SPECS) {
+    const field = el(spec.id);
+    if (!field) continue;
+    const errId = `${spec.id}Error`;
+    const msg = errors.get(spec.id);
+    let node = el(errId);
+    if (msg) {
+      if (!node) {
+        node = document.createElement('small');
+        node.id = errId;
+        node.className = 'field-error';
+        node.setAttribute('role', 'alert');
+        field.insertAdjacentElement('afterend', node);
+      }
+      node.textContent = msg;
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-errormessage', errId);
+    } else {
+      if (node) node.remove();
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-errormessage');
+    }
+  }
+}
+
+function setActionsEnabled(enabled) {
+  for (const id of ACTION_BTN_IDS) {
+    const btn = el(id);
+    if (btn) btn.disabled = !enabled;
+  }
+}
+
+function setRetractedView(t, errors) {
+  setActionsEnabled(false);
+  for (const id of VALUE_IDS) {
+    const node = el(id);
+    if (!node) continue;
+    node.textContent = '—';
+    node.classList.add('is-retracted');
+  }
+  for (const id of ['stmtBasicBasis', 'stmtFullBasis', 'stmtOtBaseBasis', 'stmtOtPremBasis', 'stmtOtTotalBasis', 'stmtLeaveBasis']) {
+    const node = el(id);
+    if (node) node.textContent = '—';
+  }
+  const cmpNode = el('allowanceCompareNote');
+  if (cmpNode) {
+    cmpNode.hidden = false;
+    cmpNode.className = 'retracted-note';
+    cmpNode.textContent = t.retractedNote;
+  }
+  for (const btn of document.querySelectorAll('[data-basic]')) {
+    btn.setAttribute('aria-pressed', String(!errors.has('basicSalary') && Number(btn.dataset.basic) === Number(normalizeLocaleDigits(drafts.basicSar).replaceAll(',', ''))));
+  }
+  for (const btn of document.querySelectorAll('[data-ot]')) {
+    btn.setAttribute('aria-pressed', String(!errors.has('otHours') && Number(btn.dataset.ot) === Number(normalizeLocaleDigits(drafts.otHours).replaceAll(',', ''))));
+  }
+  for (const btn of document.querySelectorAll('[data-leave]')) {
+    btn.setAttribute('aria-pressed', String(!errors.has('leaveDays') && Number(btn.dataset.leave) === Number(normalizeLocaleDigits(drafts.leaveDays).replaceAll(',', ''))));
+  }
+}
+
 function translate() {
   const code = currentLang();
   const t = messages[code];
@@ -134,19 +253,33 @@ function setTab(tab) {
 }
 
 function syncInputsFromState() {
-  el('basicSalary').value = fmtDec(state.basicSar);
-  el('allowances').value = fmtDec(state.allowancesSar);
-  el('otHours').value = fmtDec(state.otHours);
-  el('leaveDays').value = fmtDec(state.leaveDays);
+  drafts = createDraftsFromState(state);
+  el('basicSalary').value = drafts.basicSar;
+  el('allowances').value = drafts.allowancesSar;
+  el('otHours').value = drafts.otHours;
+  el('leaveDays').value = drafts.leaveDays;
   el('leaveStartDate').value = state.leaveStartDate;
   el('leaveEndDate').value = state.leaveEndDate;
-  el('leaveTakenDays').value = fmtDec(state.leaveTakenDays);
+  el('leaveTakenDays').value = drafts.leaveTakenDays;
+}
+
+function getStrictSettlement() {
+  return evaluateSettlementStrict({
+    basicSar: drafts.basicSar,
+    allowancesSar: drafts.allowancesSar,
+    dailyHours: state.dailyHours,
+    otHours: drafts.otHours,
+    tenureTier: state.tenureTier,
+    leaveDays: drafts.leaveDays,
+    leaveStartDate: state.leaveStartDate,
+    leaveEndDate: state.leaveEndDate,
+    leaveTakenDays: drafts.leaveTakenDays
+  });
 }
 
 function render() {
   const code = currentLang();
   const t = messages[code];
-  const res = evaluateSettlement(state);
 
   const reviewDue = isLawReviewDue();
   el('reviewWarningBanner').hidden = !reviewDue;
@@ -154,10 +287,32 @@ function render() {
     el('reviewWarningText').textContent = fillTemplate(t.reviewWarning, { due: LAW_META.reviewDue });
   }
 
-  el('hours8Btn').setAttribute('aria-pressed', String(res.config.dailyHours === STANDARD_DAILY_HOURS));
-  el('hours6Btn').setAttribute('aria-pressed', String(res.config.dailyHours === RAMADAN_DAILY_HOURS));
-  el('tenureUnder5').setAttribute('aria-pressed', String(res.config.tenureTier === 'under5'));
-  el('tenureOver5').setAttribute('aria-pressed', String(res.config.tenureTier === 'over5'));
+  el('hours8Btn').setAttribute('aria-pressed', String(state.dailyHours === STANDARD_DAILY_HOURS));
+  el('hours6Btn').setAttribute('aria-pressed', String(state.dailyHours === RAMADAN_DAILY_HOURS));
+  el('tenureUnder5').setAttribute('aria-pressed', String(state.tenureTier === 'under5'));
+  el('tenureOver5').setAttribute('aria-pressed', String(state.tenureTier === 'over5'));
+  el('stmtLawYear').textContent = LAW_META.taxYear;
+
+  const errors = validateMainDrafts(t);
+  syncFieldErrors(errors);
+
+  if (errors.size > 0) {
+    setRetractedView(t, errors);
+    return;
+  }
+
+  const strict = getStrictSettlement();
+  if (!strict.actionsAllowed || !strict.result) {
+    setRetractedView(t, errors);
+    return;
+  }
+
+  const res = strict.result;
+  setActionsEnabled(true);
+  for (const id of VALUE_IDS) {
+    const node = el(id);
+    if (node) node.classList.remove('is-retracted');
+  }
 
   for (const btn of document.querySelectorAll('[data-basic]')) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.basic) === res.config.basicSar));
@@ -181,7 +336,6 @@ function render() {
   el('heroTotal').textContent = totalText;
   el('heroOtSub').textContent = fmtSar(res.ot.otTotalHalalas, code);
   el('heroLeaveSub').textContent = fmtSar(res.leave.leavePayHalalas, code);
-  el('stmtLawYear').textContent = LAW_META.taxYear;
 
   el('stmtBasicVal').textContent = fmtNum(res.basicHalalas);
   el('stmtBasicBasis').textContent = fillTemplate(t.basisMonthlyHours, {
@@ -220,6 +374,7 @@ function render() {
   el('stmtGrandTotalVal').textContent = fmtNum(res.totalSettlementHalalas);
 
   const cmpNode = el('allowanceCompareNote');
+  cmpNode.className = 'compare-note';
   if (res.ot.allowanceLiftHalalas > 0 && res.ot.otHours > 0) {
     cmpNode.hidden = false;
     cmpNode.textContent = fillTemplate(t.allowanceCompareNote, {
@@ -230,11 +385,14 @@ function render() {
   }
 }
 
-function updateFieldFromInput(key, rawValue, maxVal) {
-  const parsed = parseNumberInput(rawValue);
-  if (Number.isNaN(parsed)) return;
-  state = normalizeState({ ...state, [key]: clampDecimal(parsed, maxVal, 0) });
-  saveState();
+function handleDraftInput(key, rawValue, maxVal) {
+  drafts[key] = rawValue;
+  const parsed = parseStrictDecimalInput(rawValue, { max: maxVal, allowEmpty: false });
+  if (parsed.status === 'ok') {
+    state = normalizeState({ ...state, [key]: Number(parsed.value) / 100 });
+    const strict = getStrictSettlement();
+    if (strict.actionsAllowed) saveState();
+  }
   render();
 }
 
@@ -282,10 +440,10 @@ el('tabCalc').onclick = () => setTab('calc');
 el('tabStatement').onclick = () => setTab('statement');
 el('viewStatementBtn').onclick = () => setTab('statement');
 
-el('basicSalary').oninput = e => updateFieldFromInput('basicSar', e.target.value, 1_000_000);
-el('allowances').oninput = e => updateFieldFromInput('allowancesSar', e.target.value, 1_000_000);
-el('otHours').oninput = e => updateFieldFromInput('otHours', e.target.value, 1_000);
-el('leaveDays').oninput = e => updateFieldFromInput('leaveDays', e.target.value, 365);
+for (const spec of FIELD_SPECS) {
+  el(spec.id).oninput = e => handleDraftInput(spec.key, e.target.value, spec.max);
+}
+
 el('leaveStartDate').onchange = e => {
   if (isValidIsoDate(e.target.value)) {
     state = normalizeState({ ...state, leaveStartDate: e.target.value });
@@ -298,51 +456,79 @@ el('leaveEndDate').onchange = e => {
     saveState();
   }
 };
-el('leaveTakenDays').oninput = e => updateFieldFromInput('leaveTakenDays', e.target.value, 365);
+el('leaveTakenDays').oninput = e => {
+  drafts.leaveTakenDays = e.target.value;
+  const parsed = parseStrictDecimalInput(e.target.value, { max: MAX_LEAVE_DAYS, allowEmpty: true });
+  const errNode = el('leaveTakenDaysError');
+  const field = el('leaveTakenDays');
+  if (parsed.status !== 'ok') {
+    const t = messages[currentLang()];
+    let node = errNode;
+    if (!node) {
+      node = document.createElement('small');
+      node.id = 'leaveTakenDaysError';
+      node.className = 'field-error';
+      node.setAttribute('role', 'alert');
+      field.insertAdjacentElement('afterend', node);
+    }
+    node.textContent = resolveFieldErrorMessage(parsed, 'errRangeLeave', t);
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-errormessage', node.id);
+    return;
+  }
+  if (errNode) errNode.remove();
+  field.removeAttribute('aria-invalid');
+  field.removeAttribute('aria-errormessage');
+  state = normalizeState({ ...state, leaveTakenDays: Number(parsed.value) / 100 });
+  saveState();
+};
+
+function applyPresetValue(patch) {
+  state = normalizeState({ ...state, ...patch });
+  for (const [k, v] of Object.entries(patch)) {
+    if (Object.hasOwn(drafts, k)) drafts[k] = fmtDec(v);
+  }
+  const idMap = { basicSar: 'basicSalary', allowancesSar: 'allowances', otHours: 'otHours', leaveDays: 'leaveDays' };
+  for (const [k, domId] of Object.entries(idMap)) {
+    if (Object.hasOwn(patch, k)) el(domId).value = drafts[k];
+  }
+  const strict = getStrictSettlement();
+  if (strict.actionsAllowed) saveState();
+  render();
+}
 
 for (const btn of document.querySelectorAll('[data-basic]')) {
-  btn.onclick = () => {
-    state = normalizeState({ ...state, basicSar: Number(btn.dataset.basic) });
-    syncInputsFromState();
-    saveState();
-    render();
-  };
+  btn.onclick = () => applyPresetValue({ basicSar: Number(btn.dataset.basic) });
 }
 for (const btn of document.querySelectorAll('[data-ot]')) {
-  btn.onclick = () => {
-    state = normalizeState({ ...state, otHours: Number(btn.dataset.ot) });
-    syncInputsFromState();
-    saveState();
-    render();
-  };
+  btn.onclick = () => applyPresetValue({ otHours: Number(btn.dataset.ot) });
 }
 for (const btn of document.querySelectorAll('[data-leave]')) {
-  btn.onclick = () => {
-    state = normalizeState({ ...state, leaveDays: Number(btn.dataset.leave) });
-    syncInputsFromState();
-    saveState();
-    render();
-  };
+  btn.onclick = () => applyPresetValue({ leaveDays: Number(btn.dataset.leave) });
 }
 
 el('hours8Btn').onclick = () => {
   state = normalizeState({ ...state, dailyHours: STANDARD_DAILY_HOURS });
-  saveState();
+  const strict = getStrictSettlement();
+  if (strict.actionsAllowed) saveState();
   render();
 };
 el('hours6Btn').onclick = () => {
   state = normalizeState({ ...state, dailyHours: RAMADAN_DAILY_HOURS });
-  saveState();
+  const strict = getStrictSettlement();
+  if (strict.actionsAllowed) saveState();
   render();
 };
 el('tenureUnder5').onclick = () => {
   state = normalizeState({ ...state, tenureTier: 'under5' });
-  saveState();
+  const strict = getStrictSettlement();
+  if (strict.actionsAllowed) saveState();
   render();
 };
 el('tenureOver5').onclick = () => {
   state = normalizeState({ ...state, tenureTier: 'over5' });
-  saveState();
+  const strict = getStrictSettlement();
+  if (strict.actionsAllowed) saveState();
   render();
 };
 
@@ -350,8 +536,12 @@ el('applyAccrualBtn').onclick = () => {
   const t = messages[currentLang()];
   const start = el('leaveStartDate').value;
   const end = el('leaveEndDate').value;
-  const taken = parseNumberInput(el('leaveTakenDays').value);
-  const accrued = calculateAccruedLeaveFromDates(start, end, Number.isNaN(taken) ? 0 : taken);
+  const takenParsed = parseStrictDecimalInput(el('leaveTakenDays').value, { max: MAX_LEAVE_DAYS, allowEmpty: true });
+  if (takenParsed.status !== 'ok') {
+    showToast(resolveFieldErrorMessage(takenParsed, 'errRangeLeave', t));
+    return;
+  }
+  const accrued = calculateAccruedLeaveFromDates(start, end, Number(takenParsed.value) / 100);
   if (!accrued.valid) {
     showToast(t.accrualInvalid);
     return;
@@ -366,7 +556,12 @@ el('applyAccrualBtn').onclick = () => {
     leaveDays: accrued.netLeaveDays
   });
   syncInputsFromState();
-  saveState();
+  const errNode = el('leaveTakenDaysError');
+  if (errNode) errNode.remove();
+  el('leaveTakenDays').removeAttribute('aria-invalid');
+  el('leaveTakenDays').removeAttribute('aria-errormessage');
+  const strict = getStrictSettlement();
+  if (strict.actionsAllowed) saveState();
   render();
   showToast(fillTemplate(t.accrualApplied, { days: fmtDec(accrued.netLeaveDays), years: accrued.yearsServed }), { canUndo: true });
 };
@@ -393,6 +588,10 @@ el('resetBtn').onclick = () => {
     leaveTakenDays: 0
   });
   syncInputsFromState();
+  const errNode = el('leaveTakenDaysError');
+  if (errNode) errNode.remove();
+  el('leaveTakenDays').removeAttribute('aria-invalid');
+  el('leaveTakenDays').removeAttribute('aria-errormessage');
   saveState();
   render();
   showToast(t.resetDone, { canUndo: true });
@@ -409,12 +608,17 @@ undoBtn.onclick = () => {
   showToast(t.restored);
 };
 
-el('printBtn').onclick = () => window.print();
+el('printBtn').onclick = () => {
+  if (!getStrictSettlement().actionsAllowed) return;
+  window.print();
+};
 
 el('copySummaryBtn').onclick = async () => {
   const code = currentLang();
   const t = messages[code];
-  const res = evaluateSettlement(state);
+  const strict = getStrictSettlement();
+  if (!strict.actionsAllowed || !strict.result) return;
+  const res = strict.result;
   const summary = fillTemplate(t.summaryTemplate, {
     basic: fmtSar(res.basicHalalas, code),
     allow: fmtSar(res.allowancesHalalas, code),
@@ -433,8 +637,9 @@ el('copySummaryBtn').onclick = async () => {
 
 el('exportCsvBtn').onclick = () => {
   const t = messages[currentLang()];
-  const res = evaluateSettlement(state);
-  const csv = buildSettlementCsv(res, {
+  const strict = getStrictSettlement();
+  if (!strict.actionsAllowed || !strict.result) return;
+  const csv = buildSettlementCsv(strict.result, {
     item: t.colItem,
     basis: t.colBasis,
     amountSar: t.colAmount,

@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "SA-OT-LEAVE-AMOUNT-001: Non-negative SAR up to 1,000,000.00 (100,000,000 halalas) with max 2 decimals",
+      "regional": true
+    },
+    "basicSarField": {
+      "kind": "field",
+      "basis": "SA-OT-LEAVE-FIELD-BASIC-001: Invalid basicSar retracts totalSettlementHalalas and recovers cleanly",
+      "regional": true
+    },
+    "otHoursField": {
+      "kind": "field",
+      "basis": "SA-OT-LEAVE-P2-001: Negative, empty, excess-precision, or >1000 OT hours retract otTotalHalalas instead of silently clamping to zero",
+      "regional": true
+    },
+    "leaveDaysField": {
+      "kind": "field",
+      "basis": "SA-OT-LEAVE-FIELD-LEAVE-001: Unused leaveDays accepts 0..365.00 and retracts invalid inputs",
+      "regional": true
+    },
+    "accrualFiveYearTierBoundary": {
+      "kind": "boundary",
+      "basis": "SA-ART109-5YR-THRESHOLD: Tenure <= 1825 days accrues at 21 d/yr (under5); > 1825 days switches to 30 d/yr (over5)",
+      "regional": true
+    },
+    "accrualFiveYearDaysBoundary": {
+      "kind": "boundary",
+      "basis": "SA-ART109-5YR-DAYS: Exact accrued days transition across 1825/1826/1827 inclusive UTC service days",
+      "regional": true
+    },
+    "otHoursMaxBoundary": {
+      "kind": "boundary",
+      "basis": "SA-OT-MAX-1000H: 999.99h and 1000.00h compute exactly; 1000.01h retracts output",
+      "regional": true
+    }
+  }
+}
